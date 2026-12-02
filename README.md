@@ -18,16 +18,14 @@ The Harvester Container Storage Interface (CSI) Driver provides a [CSI](https://
 
 When spin up a kubernetes cluster using Rancher RKE2 node driver, the Harvester CSI driver will be deployed when harvester cloud provider is selected.
 
-### Deploying with Harvester RKE1 node driver
+### Deploying manually
 
-1. Select the external cloud provider option.
+Follow the [Harvester CSI Driver documentation](https://docs.harvesterhci.io/v1.10/rancher/csi-driver/)
+to generate the cloud-config using the Harvester API and install the driver.
 
-2. Generate addon configuration and add it in the rke config yaml.
-
-```
-# depend on kubectl to operate the Harvester
-./deploy/generate_addon.sh <serviceaccount name> <namespace>
-```
+The legacy cloud-config generator script is removed starting in Harvester v1.10
+and Harvester CSI Driver v0.1.32.
+For older Harvester versions, follow the corresponding version of the documentation.
 
 ## License
 Copyright (c) 2025 [Rancher Labs, Inc.](http://rancher.com)
