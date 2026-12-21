@@ -48,6 +48,20 @@ func main() {
 			Usage:       "storage class of volumes created in the host cluster",
 			Destination: &cfg.HostStorageClass,
 		},
+		cli.Float64Flag{
+			Name:        "kube-api-qps",
+			Value:       5,
+			EnvVar:      "KUBE_API_QPS",
+			Usage:       "QPS to use while communicating with the host Harvester cluster",
+			Destination: &cfg.KubeAPIQPS,
+		},
+		cli.IntFlag{
+			Name:        "kube-api-burst",
+			Value:       10,
+			EnvVar:      "KUBE_API_BURST",
+			Usage:       "burst to use while communicating with the host Harvester cluster",
+			Destination: &cfg.KubeAPIBurst,
+		},
 	}
 
 	app := cli.NewApp()

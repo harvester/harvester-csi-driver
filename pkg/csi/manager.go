@@ -96,6 +96,8 @@ func (m *Manager) Run(cfg *config.Config) error {
 	if err != nil {
 		return err
 	}
+	restConfig.QPS = float32(cfg.KubeAPIQPS)
+	restConfig.Burst = cfg.KubeAPIBurst
 
 	kubeClient, err := kubernetes.NewForConfig(restConfig)
 	if err != nil {

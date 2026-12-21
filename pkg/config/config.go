@@ -6,4 +6,6 @@ type Config struct {
 	NodeID           string
 	HostStorageClass string
 	Debug            bool
+	KubeAPIQPS       float64
+	KubeAPIBurst     int
 }
