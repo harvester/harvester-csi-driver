@@ -41,6 +41,7 @@ const (
 	genericTimeout          = 60 * time.Second
 	genericTickTime         = 2 * time.Second
 	snapReadyTimeout        = 90 * time.Second // Longer timeout for snapshot operations
+	snapReadyTickTime       = 250 * time.Millisecond
 	attachCheckInterval     = 3 * time.Second
 	attachCheckTimeout      = 15 * time.Second
 	paramHostSC             = "hostStorageClass"
@@ -1266,34 +1267,35 @@ func (cs *ControllerServer) convertVolumeRemoteBackupToCSI(vrb *harvesterv1beta1
 	}, nil
 }
 
-func (cs *ControllerServer) checkSnapsReadiness(ctx context.Context, hostSnap string) bool {
+func (cs *ControllerServer) checkSnapsReadiness(ctx context.Context, hostSnap string) (bool, error) {
 	currentHostSnap, err := cs.getHostSnap(ctx, cs.namespace, hostSnap)
 	if err != nil {
-		logrus.Infof("Error retrieving snapshot %s: %v", hostSnap, err)
-		return false // continue waiting
+		return false, err // stop waiting
 	}
 
 	if currentHostSnap.Status == nil {
-		return false // continue waiting
+		return false, nil // continue waiting
 	}
 
 	if currentHostSnap.Status.Error != nil {
-		logrus.Infof("host snapshot %s with error: %s", currentHostSnap.Name, *currentHostSnap.Status.Error.Message)
-		return false // stop waiting, error occurred
+		message := ptr.Deref(currentHostSnap.Status.Error.Message, "unknown error")
+		return false, fmt.Errorf("host snapshot %s with error: %s", currentHostSnap.Name, message) // stop waiting, error occurred
 	}
 
 	if currentHostSnap.Status.ReadyToUse != nil && *currentHostSnap.Status.ReadyToUse {
-		logrus.Infof("host snapshot %s is ready with size %v", currentHostSnap.Name, currentHostSnap.Status.RestoreSize.Value())
-		return true // stop waiting, ready
+		logrus.Infof("host snapshot %s is ready", currentHostSnap.Name)
+		return true, nil // stop waiting, ready
 	}
 
-	return false // continue waiting
+	return false, nil // continue waiting
 }
 
 // prepareSnapshotResponse waits for snapshot readiness and converts to CSI format
 func (cs *ControllerServer) prepareSnapshotResponse(ctx context.Context, hostSnap, vol string) (*csi.CreateSnapshotResponse, error) {
-	if !cs.checkSnapsReadiness(ctx, hostSnap) {
-		return nil, status.Errorf(codes.Internal, "host snap %s is not ready", hostSnap)
+	if err := wait.PollUntilContextTimeout(ctx, snapReadyTickTime, snapReadyTimeout, true, func(ctx context.Context) (bool, error) {
+		return cs.checkSnapsReadiness(ctx, hostSnap)
+	}); err != nil {
+		return nil, status.Errorf(codes.Internal, "host snap %s is not ready: %v", hostSnap, err)
 	}
 
 	// Get the updated snapshot with ready status
